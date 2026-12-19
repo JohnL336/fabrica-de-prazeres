@@ -187,7 +187,7 @@ function Apply() {
   }
 
   return (
-    <Box id="apply" component="section" sx={{ ...tintPanel, ...sectionY, scrollMarginTop: 24 }}>
+    <Box id="apply" component="section" sx={{ ...sectionY, scrollMarginTop: 24 }}>
       <Container maxWidth="lg">
         {(
           <Box sx={{ ...grid12, rowGap: 4, alignItems: 'start' }}>
@@ -199,7 +199,8 @@ function Apply() {
               </Typography>
               <SectionGuessCaption sx={{ mt: 2 }}>The review months, fee and timing are our guesses until the factory confirms.</SectionGuessCaption>
             </Box>
-            <Card component="form" noValidate onSubmit={submit} aria-label="Artist submission" sx={{ '@media (max-width: 599.95px)': { mx: -3, borderRadius: 0 }, ...at('5 / span 8'), p: { xs: 3, md: 4 }, display: 'grid', gap: 2.5, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
+            {/* Straight on the white section, so no card padding: the fields line up with the questions above */}
+            <Card component="form" noValidate onSubmit={submit} aria-label="Artist submission" sx={{ ...at('5 / span 8'), borderRadius: 0, overflow: 'visible', display: 'grid', gap: 2.5, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
               <Typography variant="h5" sx={{ gridColumn: '1 / -1' }}>About you</Typography>
               <TextField id="a-name" required label="Your name" autoComplete="name" value={s.name} onChange={(e) => upd({ name: e.target.value })} error={!!err('name')} helperText={err('name')} />
               <TextField id="a-email" required label="Email" type="email" autoComplete="email" value={s.email} onChange={(e) => upd({ email: e.target.value })} error={!!err('email')} helperText={err('email')} />
@@ -220,7 +221,7 @@ function Apply() {
               </Box>
 
 
-              <Divider sx={{ gridColumn: '1 / -1', mx: { xs: -3, md: -4 }, my: 1 }} />
+              <Divider sx={{ gridColumn: '1 / -1', my: 1 }} />
               <Typography variant="h5" sx={{ gridColumn: '1 / -1' }}>The show you have in mind</Typography>
               <TextField select label="What kind of show?" value={s.kind} onChange={(e) => upd({ kind: e.target.value })}>
                 {showKinds.map((k) => <MenuItem key={k} value={k}>{k}</MenuItem>)}
@@ -267,8 +268,7 @@ function Apply() {
 function Faq() {
   return (
     // On the page grid (8 of 12 columns), not a narrower centred container
-    // No top padding: it follows "How it works" on the same white, so the two read as one block before the tinted form
-    <Container maxWidth="lg" id="faq" component="section" sx={{ pb: sectionY.py }}>
+    <Box id="faq" component="section" sx={{ ...tintPanel, ...sectionY }}><Container maxWidth="lg">
       <Box sx={grid12}><Box sx={at('5 / span 8')}>
       <Eyebrow>Questions</Eyebrow>
       <Typography variant="h2" sx={{ mb: 4 }}>Before you send</Typography>
@@ -285,7 +285,7 @@ function Faq() {
       ))}
       <SectionGuessCaption>Fees, sales and language answers are our best guess until the owner checks them.</SectionGuessCaption>
       </Box></Box>
-    </Container>
+    </Container></Box>
   )
 }
 
