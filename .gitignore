@@ -1,0 +1,10 @@
+# packages and builds
+node_modules/
+dist/
+dist-ssr/
+*.local
+*.log
+
+# kept on this computer only
+/Private/
+/prototype/
