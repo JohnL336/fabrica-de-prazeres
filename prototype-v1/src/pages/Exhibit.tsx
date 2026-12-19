@@ -267,7 +267,8 @@ function Apply() {
 function Faq() {
   return (
     // On the page grid (8 of 12 columns), not a narrower centred container
-    <Container maxWidth="lg" id="faq" component="section" sx={sectionY}>
+    // No top padding: it follows "How it works" on the same white, so the two read as one block before the tinted form
+    <Container maxWidth="lg" id="faq" component="section" sx={{ pb: sectionY.py }}>
       <Box sx={grid12}><Box sx={at('5 / span 8')}>
       <Eyebrow>Questions</Eyebrow>
       <Typography variant="h2" sx={{ mb: 4 }}>Before you send</Typography>
@@ -295,8 +296,8 @@ export default function Exhibit() {
         <LookFor />
         <Artists />
         <How />
-        <Apply />
         <Faq />
+        <Apply />
     </Page>
   )
 }
