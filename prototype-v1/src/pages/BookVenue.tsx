@@ -25,7 +25,7 @@ import Typography from '@mui/material/Typography'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import type { Theme } from '@mui/material/styles'
 import { useState, type FormEvent, type ReactNode } from 'react'
-import { ContactLinks, Eyebrow, Img, SectionGuessCaption } from '../components/Bits'
+import { Eyebrow, Img, SectionGuessCaption } from '../components/Bits'
 import { cardArea, imgCorner, sectionY, tintPanel, corner } from '../lib/layout'
 import { CardCarousel } from '../components/CardCarousel'
 import { NumberField } from '../components/NumberField'
@@ -43,9 +43,14 @@ import { PhoneField } from '../components/PhoneField'
 
 // ---------------------------------------------------------------- shared state
 type Space = 'suggest' | 'machine' | 'long' | 'studio' | 'whole'
-type Booking = { type: string; guests: string; date: string; space: Space }
+/** other: the visitor's own words, used when type is 'other' */
+type Booking = { type: string; other: string; guests: string; date: string; space: Space }
 
 const today = todayIso()
+/** "Other" is only in the two lists, not among the photo cards; picking it opens a field to describe the event. */
+const OTHER = 'other'
+const typeOptions = [...eventTypes.map(({ id, label }) => ({ id, label })), { id: OTHER, label: 'Other' }]
+const otherField = { label: 'Describe your event', placeholder: 'A market, a book launch, a school visit…', slotProps: { htmlInput: { maxLength: 80 } } }
 /** Scroll to a section and move keyboard focus to its heading, so Tab carries on from there. */
 const scrollTo = (id: string) => {
   const el = document.getElementById(id)
@@ -127,8 +132,9 @@ function Hero({ b, set, onCheck }: { b: Booking; set: (p: Partial<Booking>) => v
             <Typography variant="body1" sx={{ color: 'text.secondary' }}>Three answers, then we’ll suggest a hall.</Typography>
           </Box>
           <TextField select label="What are you planning?" value={b.type} onChange={(e) => set({ type: e.target.value })}>
-            {eventTypes.map((t) => <MenuItem key={t.id} value={t.id}>{t.label}</MenuItem>)}
+            {typeOptions.map((t) => <MenuItem key={t.id} value={t.id}>{t.label}</MenuItem>)}
           </TextField>
+          {b.type === OTHER && <TextField {...otherField} value={b.other} onChange={(e) => set({ other: e.target.value })} />}
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
             <NumberField label="Guests" value={b.guests} onValue={(v) => set({ guests: v })} />
             <DatePick label="Date" value={b.date} onChange={(v) => set({ date: v })} min={today} />
@@ -322,7 +328,7 @@ function SummaryRow({ label, value, tall }: { label: string; value?: string; tal
 }
 
 function Summary({ b, c }: { b: Booking; c: Contact }) {
-  const type = eventTypes.find((t) => t.id === b.type)
+  const title = b.type === OTHER ? b.other.trim() || 'Other' : eventTypes.find((t) => t.id === b.type)?.label
   const n = Number(b.guests)
   const layout = layoutOf(b.type)
   const suggested = n ? fitFor(n, layout) : undefined
@@ -332,7 +338,7 @@ function Summary({ b, c }: { b: Booking; c: Contact }) {
   return (
     <Box sx={{ bgcolor: 'm3.inversePaper', color: 'm3.inverseOnPaper', borderRadius: corner, p: { xs: 3, md: 4 }, position: { md: 'sticky' }, top: 112 }}>
       <Typography variant="overline" sx={{ color: 'tertiary.main' }}>Your enquiry</Typography>
-      <Typography variant="h5" sx={{ mt: 1, mb: 2 }}>{type?.label ?? 'Your event'}</Typography>
+      <Typography variant="h5" sx={{ mt: 1, mb: 2, overflowWrap: 'anywhere' }}>{title ?? 'Your event'}</Typography>
       <SummaryRow label="Guests" value={n ? `${n} · ${layoutLabel[layout].toLowerCase()}` : ''} />
       <SummaryRow label="Date" value={fmtDate(b.date)} />
       <SummaryRow label="Or" value={fmtDate(c.alt)} />
@@ -354,6 +360,7 @@ function Enquiry({ b, set }: { b: Booking; set: (p: Partial<Booking>) => void })
   const n = Number(b.guests)
   const errors = {
     type: !b.type && 'Pick the kind of event',
+    other: b.type === OTHER && !b.other.trim() && 'A few words, so we know what you have in mind',
     guests: !(n > 0) && 'How many people, roughly?',
     date: (!b.date && 'Pick a date, even a rough one') || (b.date < today && 'That date has passed'),
     name: !c.name.trim() && 'Your name, so we know who to write to',
@@ -369,7 +376,7 @@ function Enquiry({ b, set }: { b: Booking; set: (p: Partial<Booking>) => void })
     if (first) { document.getElementById(`f-${first}`)?.focus(); return }
     setSent(true)
   }
-  const reset = () => { setTried(false); setC(emptyContact); set({ type: '', guests: '', date: '', space: 'suggest' }) }
+  const reset = () => { setTried(false); setC(emptyContact); set({ type: '', other: '', guests: '', date: '', space: 'suggest' }) }
 
   return (
     <Box id="enquire" component="section" sx={{ ...tintPanel, ...sectionY, scrollMarginTop: 24 }}>
@@ -381,18 +388,19 @@ function Enquiry({ b, set }: { b: Booking; set: (p: Partial<Booking>) => void })
               <Card component="form" noValidate onSubmit={submit} aria-label="Event enquiry" sx={{ '@media (max-width: 599.95px)': { mx: -3, borderRadius: 0 }, p: { xs: 3, md: 4 }, display: 'grid', gap: 2.5, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
                 <Typography variant="h5" sx={{ gridColumn: '1 / -1' }}>The event</Typography>
                 <TextField id="f-type" select required label="What are you planning?" value={b.type} onChange={(e) => set({ type: e.target.value })} error={!!err('type')} helperText={err('type') ?? ' '} sx={{ gridColumn: '1 / -1' }}>
-                  {eventTypes.map((t) => <MenuItem key={t.id} value={t.id}>{t.label}</MenuItem>)}
+                  {typeOptions.map((t) => <MenuItem key={t.id} value={t.id}>{t.label}</MenuItem>)}
                 </TextField>
-                <NumberField id="f-guests" required label="Guests" value={b.guests} onValue={(v) => set({ guests: v })} error={!!err('guests')} helperText={err('guests') ?? ' '} />
+                {b.type === OTHER && (
+                  <TextField id="f-other" required {...otherField} value={b.other} onChange={(e) => set({ other: e.target.value })} error={!!err('other')} helperText={err('other') ?? ' '} sx={{ gridColumn: '1 / -1' }} />
+                )}
+                <NumberField id="f-guests" required label="Guests" value={b.guests} onValue={(v) => set({ guests: v })} error={!!err('guests') || tooBig}
+                  slotProps={{ formHelperText: { role: 'status' } }}
+                  helperText={err('guests') ?? (tooBig
+                    ? <>More than we can hold ({wholeVenue[layoutOf(b.type)]}). <Link href={place.facebookUrl} target="_blank" rel="noreferrer" color="inherit" underline="always">Message us on Facebook</Link></>
+                    : `The factory holds up to ${wholeVenue.standing} standing, ${wholeVenue.dinner} at dinner`)} />
                 <TextField select label="Space" value={b.space} onChange={(e) => set({ space: e.target.value as Space })}>
                   {(Object.keys(spaceLabel) as Space[]).map((s) => <MenuItem key={s} value={s}>{spaceLabel[s]}</MenuItem>)}
                 </TextField>
-
-                <Typography variant="caption" component="p" role="status" sx={{ gridColumn: '1 / -1', mt: -1, minHeight: { xs: 64, sm: 32, md: 48, lg: 32 }, color: tooBig ? 'error.main' : 'text.secondary' }}>
-                  {tooBig
-                    ? <>More than the factory holds ({wholeVenue.standing} standing, {wholeVenue.dinner} seated). Talk to us: <ContactLinks /> · <Link href={place.facebookUrl} target="_blank" rel="noreferrer">Facebook</Link>.</>
-                    : `The whole factory holds up to ${wholeVenue.standing} standing or ${wholeVenue.dinner} at dinner.`}
-                </Typography>
                 <DatePick id="f-date" required label="Date" value={b.date} onChange={(v) => set({ date: v })} error={!!err('date')} helperText={err('date') ?? ' '} min={today} />
                 <DatePick label="Or another date" value={c.alt} onChange={(v) => upd({ alt: v })} helperText="Helps if your first date is taken" min={today} />
                 <DatePick label="You’ll decide by" value={c.decide} onChange={(v) => upd({ decide: v })} helperText="Optional" min={today} sx={{ gridColumn: { sm: '1 / 2' } }} />
@@ -435,7 +443,7 @@ export default function BookVenue() {
   // Home's event cards link to /book?type=<id>#enquire, so the form opens with that kind of event picked
   const [b, setB] = useState<Booking>(() => {
     const t = new URLSearchParams(window.location.search).get('type') ?? ''
-    return { type: eventTypes.some((e) => e.id === t) ? t : '', guests: '', date: '', space: 'suggest' }
+    return { type: eventTypes.some((e) => e.id === t) ? t : '', other: '', guests: '', date: '', space: 'suggest' }
   })
   const set = (p: Partial<Booking>) => setB((x) => ({ ...x, ...p }))
   return (
