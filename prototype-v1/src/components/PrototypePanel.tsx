@@ -27,6 +27,8 @@ const presets = [
 
 const OPEN_KEY = 'fp-prototype-panel-open'
 const GRID_KEY = 'fp-prototype-grid'
+/** The layout grid switch is hidden. Set to true to bring it back. */
+const SHOW_GRID_CONTROL: boolean = false
 
 function setClock(value: string) {
   if (value === DEMO_NOW) sessionStorage.removeItem(CLOCK_KEY)
@@ -49,7 +51,7 @@ export function PrototypePanel() {
   const toggle = () => setOpen((o) => { sessionStorage.setItem(OPEN_KEY, o ? '0' : '1'); return !o })
   const nowText = current === 'live' ? 'real clock' : fmt(nowDate())
   // Layout grid overlay: kept for this tab, like the clock, so it stays on as you move between pages.
-  const [grid, setGrid] = useState(() => sessionStorage.getItem(GRID_KEY) === '1')
+  const [grid, setGrid] = useState(() => SHOW_GRID_CONTROL && sessionStorage.getItem(GRID_KEY) === '1')
   const switchGrid = (on: boolean) => { sessionStorage.setItem(GRID_KEY, on ? '1' : '0'); setGrid(on) }
 
   return (
@@ -71,12 +73,14 @@ export function PrototypePanel() {
       </Container>
       <Collapse in={open} id="prototype-controls-body">
       <Container maxWidth="lg" sx={{ pb: 3, pt: 0.5, display: 'grid', gap: 2 }}>
-        <FormControlLabel
-          control={<Switch checked={grid} onChange={(e) => switchGrid(e.target.checked)} color="tertiary" />}
-          label="Show layout grid"
-          slotProps={{ typography: { variant: 'button' } }}
-          sx={{ justifySelf: 'start', m: 0, gap: 1 }}
-        />
+        {SHOW_GRID_CONTROL && (
+          <FormControlLabel
+            control={<Switch checked={grid} onChange={(e) => switchGrid(e.target.checked)} color="tertiary" />}
+            label="Show layout grid"
+            slotProps={{ typography: { variant: 'button' } }}
+            sx={{ justifySelf: 'start', m: 0, gap: 1 }}
+          />
+        )}
 
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }} role="group" aria-label="Site clock">
           {presets.map((p) => {
